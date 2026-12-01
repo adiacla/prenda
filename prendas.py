@@ -2,15 +2,17 @@ import streamlit as st
 import tensorflow as tf
 import numpy as np
 import pandas as pd
+import random
+
 from PIL import Image, ImageOps
 from io import BytesIO
 from gtts import gTTS
-import random
-import os
+from streamlit_drawable_canvas import st_canvas
 
-# ---------------------------------------------------
+
+# --------------------------------------------------
 # CONFIGURACIÓN
-# ---------------------------------------------------
+# --------------------------------------------------
 
 st.set_page_config(
     page_title="Smart Clothes Explorer AI",
@@ -18,37 +20,37 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # ESTILOS
-# ---------------------------------------------------
+# --------------------------------------------------
 
 st.markdown("""
 <style>
 
 .main-title{
-    text-align:center;
-    font-size:52px;
+    font-size:48px;
     font-weight:bold;
+    text-align:center;
     color:#0D47A1;
 }
 
 .sub-title{
+    font-size:22px;
     text-align:center;
-    font-size:20px;
     color:#555;
 }
 
 .info-card{
-    background:#EAF4FF;
-    padding:20px;
+    background:#E3F2FD;
     border-radius:15px;
+    padding:20px;
     margin-bottom:15px;
 }
 
 .result-card{
     background:#E8F5E9;
-    padding:25px;
-    border-radius:20px;
+    border-radius:15px;
+    padding:20px;
     text-align:center;
 }
 
@@ -56,22 +58,21 @@ st.markdown("""
     text-align:center;
     color:gray;
     margin-top:40px;
-    font-size:14px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------------------------------------------
-# PUNTOS
-# ---------------------------------------------------
+# --------------------------------------------------
+# PUNTAJE
+# --------------------------------------------------
 
 if "score" not in st.session_state:
     st.session_state.score = 0
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # VOCABULARIO
-# ---------------------------------------------------
+# --------------------------------------------------
 
 vocabulario = {
     0: ("T-Shirt", "Camiseta"),
@@ -86,36 +87,42 @@ vocabulario = {
     9: ("Boot", "Bota")
 }
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # MODELO
-# ---------------------------------------------------
+# --------------------------------------------------
 
 @st.cache_resource
 def cargar_modelo():
 
-    with open("modelo.json", "r") as json_file:
-        modelo_json = json_file.read()
+    with open("modelo.json", "r") as f:
+        modelo_json = f.read()
 
-    modelo = tf.keras.models.model_from_json(modelo_json)
+    modelo = tf.keras.models.model_from_json(
+        modelo_json
+    )
 
     modelo.load_weights("modelo.h5")
 
     return modelo
 
+
 modelo = cargar_modelo()
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # UTILIDADES
-# ---------------------------------------------------
+# --------------------------------------------------
 
 def to_rgb(x):
 
-    x_rgb = np.zeros((x.shape[0], 28, 28, 3))
+    x_rgb = np.zeros(
+        (x.shape[0], 28, 28, 3)
+    )
 
     for i in range(3):
         x_rgb[..., i] = x[..., 0]
 
-    return x_rgb.reshape(-1, 28, 28, 3)
+    return x_rgb
+
 
 def preparar_imagen(imagen):
 
@@ -125,13 +132,17 @@ def preparar_imagen(imagen):
 
     imagen = imagen.resize((28, 28))
 
-    imagen = np.array(imagen)
+    arr = np.array(imagen)
 
-    imagen = imagen.reshape(-1, 28, 28, 1)
+    arr = arr.reshape(
+        -1,
+        28,
+        28,
+        1
+    )
 
-    imagen = to_rgb(imagen)
+    return to_rgb(arr)
 
-    return imagen
 
 def generar_audio(texto):
 
@@ -146,14 +157,55 @@ def generar_audio(texto):
 
     return archivo
 
-# ---------------------------------------------------
-# TÍTULO
-# ---------------------------------------------------
+
+def mostrar_resultado(predicciones):
+
+    clase = np.argmax(predicciones)
+
+    confianza = predicciones[clase] * 100
+
+    english, spanish = vocabulario[clase]
+
+    st.session_state.score += 10
+
+    st.markdown(
+        f"""
+        <div class='result-card'>
+
+        <h1>🎉 Excelente trabajo</h1>
+
+        <h2>🇺🇸 {english}</h2>
+
+        <h2>🇨🇴 {spanish}</h2>
+
+        <p>Confianza IA: {confianza:.2f}%</p>
+
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    audio = generar_audio(english)
+
+    st.audio(audio)
+
+    st.bar_chart(
+        pd.DataFrame(
+            predicciones,
+            columns=["Probabilidad"]
+        )
+    )
+
+# --------------------------------------------------
+# ENCABEZADO
+# --------------------------------------------------
 
 st.markdown(
 """
 <div class='main-title'>
+
 👕 Smart Clothes Explorer AI
+
 </div>
 """,
 unsafe_allow_html=True
@@ -168,45 +220,40 @@ Aprende Inglés Dibujando con Inteligencia Artificial
 unsafe_allow_html=True
 )
 
-# ---------------------------------------------------
-# INTRODUCCIÓN
-# ---------------------------------------------------
-
 st.markdown("""
 <div class='info-card'>
 
-### 🤖 Material Educativo con Inteligencia Artificial
+### 🤖 Material Educativo
 
-Este recurso educativo ayuda a niños y niñas a aprender
-vocabulario de prendas de vestir en inglés mediante:
+Este recurso educativo utiliza Inteligencia Artificial
+para enseñar vocabulario relacionado con prendas de vestir.
 
-✅ Aprendizaje Activo
-
-✅ Metodologías Kinestésicas
-
-✅ Aprendizaje Visual
-
-✅ Dibujo Creativo
-
-✅ Inteligencia Artificial
-
-✅ Pronunciación Guiada
-
-### 🎯 Instrucciones
+### 🎯 Actividad
 
 1. Observa una prenda.
 2. Dibuja la prenda.
-3. Toma una foto o súbela.
-4. Presiona Analizar.
-5. Escucha la pronunciación.
-6. Repite la palabra.
+3. Analiza el dibujo.
+4. Escucha la pronunciación.
+5. Aprende inglés jugando.
+
+### 🧠 Metodologías
+
+✅ Aprendizaje Activo
+
+✅ Aprendizaje Visual
+
+✅ Aprendizaje Kinestésico
+
+✅ Gamificación
+
+✅ Inteligencia Artificial Educativa
 
 </div>
 """, unsafe_allow_html=True)
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # SIDEBAR
-# ---------------------------------------------------
+# --------------------------------------------------
 
 with st.sidebar:
 
@@ -217,112 +264,136 @@ with st.sidebar:
         st.session_state.score
     )
 
-    st.caption(
-        "Obtén 10 puntos por cada identificación."
+    progreso = min(
+        st.session_state.score / 100,
+        1.0
     )
 
-# ---------------------------------------------------
-# CONFIANZA
-# ---------------------------------------------------
+    st.progress(progreso)
 
-umbral = st.slider(
-    "Confianza mínima (%)",
-    0,
-    100,
-    50
+# --------------------------------------------------
+# TABS
+# --------------------------------------------------
+
+tab0, tab1, tab2 = st.tabs(
+    [
+        "🖍️ Dibujar",
+        "📂 Subir Imagen",
+        "📸 Tomar Foto"
+    ]
 )
 
-# ---------------------------------------------------
-# TABS
-# ---------------------------------------------------
+# ==================================================
+# DIBUJAR
+# ==================================================
 
-tab1, tab2 = st.tabs([
-    "📂 Subir Imagen",
-    "📸 Cámara"
-])
+with tab0:
 
-# ---------------------------------------------------
-# SUBIR IMAGEN
-# ---------------------------------------------------
-
-with tab1:
-
-    archivo = st.file_uploader(
-        "Sube un dibujo o fotografía",
-        type=["png", "jpg", "jpeg"]
+    st.subheader(
+        "🖍️ Dibuja la prenda"
     )
 
-    if archivo:
+    canvas = st_canvas(
+        fill_color="white",
+        stroke_width=15,
+        stroke_color="white",
+        background_color="black",
+        width=400,
+        height=400,
+        drawing_mode="freedraw",
+        key="canvas"
+    )
 
-        imagen = Image.open(archivo)
+    if st.button(
+        "🤖 Analizar Dibujo"
+    ):
 
-        st.image(
-            imagen,
-            caption="Imagen cargada",
-            width=300
-        )
+        try:
 
-        if st.button("🤖 Analizar Imagen"):
+            image_data = getattr(
+                canvas,
+                "image_data",
+                None
+            )
 
-            img = preparar_imagen(imagen)
-
-            predicciones = modelo.predict(
-                img,
-                verbose=0
-            )[0]
-
-            clase = np.argmax(predicciones)
-
-            confianza = predicciones[clase] * 100
-
-            if confianza < umbral:
+            if image_data is None:
 
                 st.warning(
-                    f"Confianza baja: {confianza:.2f}%"
+                    "Realiza un dibujo primero."
                 )
 
             else:
 
-                english, spanish = vocabulario[clase]
-
-                st.session_state.score += 10
-
-                st.markdown(f"""
-                <div class='result-card'>
-
-                <h1>🎉 Excelente trabajo</h1>
-
-                <h2>🇺🇸 {english}</h2>
-
-                <h2>🇨🇴 {spanish}</h2>
-
-                </div>
-                """, unsafe_allow_html=True)
-
-                audio = generar_audio(english)
-
-                st.audio(audio)
-
-                st.metric(
-                    "Confianza",
-                    f"{confianza:.2f}%"
+                image_array = image_data.astype(
+                    np.uint8
                 )
 
-                st.bar_chart(
-                    pd.DataFrame(
-                        predicciones,
-                        columns=["Probabilidad"]
-                    )
+                imagen = Image.fromarray(
+                    image_array
                 )
 
-# ---------------------------------------------------
+                img = preparar_imagen(
+                    imagen
+                )
+
+                pred = modelo.predict(
+                    img,
+                    verbose=0
+                )[0]
+
+                mostrar_resultado(pred)
+
+        except Exception as e:
+
+            st.error(
+                f"Error Canvas: {e}"
+            )
+
+# ==================================================
+# SUBIR IMAGEN
+# ==================================================
+
+with tab1:
+
+    archivo = st.file_uploader(
+        "Subir dibujo",
+        type=["png","jpg","jpeg"]
+    )
+
+    if archivo:
+
+        imagen = Image.open(
+            archivo
+        )
+
+        st.image(
+            imagen,
+            width=300
+        )
+
+        if st.button(
+            "Analizar Imagen"
+        ):
+
+            img = preparar_imagen(
+                imagen
+            )
+
+            pred = modelo.predict(
+                img,
+                verbose=0
+            )[0]
+
+            mostrar_resultado(pred)
+
+# ==================================================
 # CÁMARA
-# ---------------------------------------------------
+# ==================================================
 
 with tab2:
 
     foto = st.camera_input(
-        "Tomar fotografía"
+        "Toma una fotografía"
     )
 
     if foto:
@@ -338,73 +409,42 @@ with tab2:
             width=300
         )
 
-        if st.button("🤖 Analizar Fotografía"):
+        if st.button(
+            "Analizar Fotografía"
+        ):
 
-            img = preparar_imagen(imagen)
+            img = preparar_imagen(
+                imagen
+            )
 
-            predicciones = modelo.predict(
+            pred = modelo.predict(
                 img,
                 verbose=0
             )[0]
 
-            clase = np.argmax(predicciones)
+            mostrar_resultado(pred)
 
-            confianza = predicciones[clase] * 100
-
-            if confianza < umbral:
-
-                st.warning(
-                    f"Confianza baja: {confianza:.2f}%"
-                )
-
-            else:
-
-                english, spanish = vocabulario[clase]
-
-                st.session_state.score += 10
-
-                st.markdown(f"""
-                <div class='result-card'>
-
-                <h1>🎉 Excelente trabajo</h1>
-
-                <h2>🇺🇸 {english}</h2>
-
-                <h2>🇨🇴 {spanish}</h2>
-
-                </div>
-                """, unsafe_allow_html=True)
-
-                audio = generar_audio(
-                    english
-                )
-
-                st.audio(audio)
-
-                st.metric(
-                    "Confianza",
-                    f"{confianza:.2f}%"
-                )
-
-# ---------------------------------------------------
+# --------------------------------------------------
 # MENSAJE MOTIVACIONAL
-# ---------------------------------------------------
+# --------------------------------------------------
 
 mensajes = [
-    "🌟 Sigue aprendiendo",
-    "🚀 Muy bien",
-    "👏 Excelente trabajo",
-    "🏆 Vas por buen camino",
-    "🎉 Sigue practicando"
+    "🌟 ¡Sigue practicando!",
+    "🚀 ¡Lo estás haciendo muy bien!",
+    "👏 ¡Excelente esfuerzo!",
+    "🏆 ¡Cada día aprendes más!",
+    "🎉 ¡Gran trabajo!"
 ]
 
 st.info(
-    random.choice(mensajes)
+    random.choice(
+        mensajes
+    )
 )
 
-# ---------------------------------------------------
+# --------------------------------------------------
 # FOOTER
-# ---------------------------------------------------
+# --------------------------------------------------
 
 st.markdown("""
 <hr>
@@ -414,8 +454,6 @@ st.markdown("""
 🏛️ Smart Regions Center 2026
 
 Inteligencia Artificial para la Educación
-
-Universidad Autónoma de Bucaramanga
 
 </div>
 """, unsafe_allow_html=True)
