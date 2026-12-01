@@ -3,6 +3,7 @@ import tensorflow as tf
 import numpy as np
 import pandas as pd
 import random
+import os
 
 from PIL import Image, ImageOps
 from io import BytesIO
@@ -200,25 +201,40 @@ def mostrar_resultado(predicciones):
 # ENCABEZADO
 # --------------------------------------------------
 
-st.markdown(
-"""
-<div class='main-title'>
-
-👕 Smart Clothes Explorer AI
-
-</div>
-""",
-unsafe_allow_html=True
+col_logo, col_title = st.columns(
+    [1,4]
 )
 
-st.markdown(
-"""
-<div class='sub-title'>
-Aprende Inglés Dibujando con Inteligencia Artificial
-</div>
-""",
-unsafe_allow_html=True
-)
+with col_logo:
+
+    if os.path.exists(
+        "assets/logo.jpg"
+    ):
+
+        st.image(
+            "assets/logo.jpg",
+            width=180
+        )
+
+with col_title:
+
+    st.markdown(
+        """
+        <div class='main-title'>
+        👕 Smart Clothes Explorer AI
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        """
+        <div class='sub-title'>
+        Aprende Inglés Dibujando con Inteligencia Artificial
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
 st.markdown("""
 <div class='info-card'>
@@ -290,64 +306,118 @@ tab0, tab1, tab2 = st.tabs(
 with tab0:
 
     st.subheader(
-        "🖍️ Dibuja la prenda"
+        "🖍️ Observa y Dibuja"
     )
 
-    canvas = st_canvas(
-        fill_color="white",
-        stroke_width=15,
-        stroke_color="white",
-        background_color="black",
-        width=400,
-        height=400,
-        drawing_mode="freedraw",
-        key="canvas"
-    )
+    st.markdown("""
+    ### 🎯 Tu reto
 
-    if st.button(
-        "🤖 Analizar Dibujo"
-    ):
+    Observa las prendas de vestir de la imagen.
 
-        try:
+    Escoge una de ellas.
 
-            image_data = getattr(
-                canvas,
-                "image_data",
-                None
+    Dibújala en el área negra.
+
+    Luego presiona:
+
+    🤖 Analizar Dibujo
+
+    para que la Inteligencia Artificial intente
+    reconocerla.
+    """)
+
+    col1, col2 = st.columns([1,2])
+
+    with col1:
+
+        if os.path.exists(
+            "assets/fashion_mnist.png"
+        ):
+
+            st.image(
+                "assets/fashion_mnist.png",
+                caption="Prendas de referencia",
+                use_container_width=True
             )
 
-            if image_data is None:
+        else:
 
-                st.warning(
-                    "Realiza un dibujo primero."
-                )
-
-            else:
-
-                image_array = image_data.astype(
-                    np.uint8
-                )
-
-                imagen = Image.fromarray(
-                    image_array
-                )
-
-                img = preparar_imagen(
-                    imagen
-                )
-
-                pred = modelo.predict(
-                    img,
-                    verbose=0
-                )[0]
-
-                mostrar_resultado(pred)
-
-        except Exception as e:
-
-            st.error(
-                f"Error Canvas: {e}"
+            st.warning(
+                "No se encontró assets/fashion_mnist.png"
             )
+
+        st.info("""
+        💡 Consejo:
+
+        Trata de ocupar gran parte
+        del espacio de dibujo.
+
+        Los dibujos claros generan
+        mejores resultados.
+        """)
+
+    with col2:
+
+        canvas = st_canvas(
+            fill_color="white",
+            stroke_width=15,
+            stroke_color="white",
+            background_color="black",
+            width=450,
+            height=450,
+            drawing_mode="freedraw",
+            key="canvas"
+        )
+
+        if st.button(
+            "🤖 Analizar Dibujo",
+            type="primary"
+        ):
+
+            try:
+
+                image_data = getattr(
+                    canvas,
+                    "image_data",
+                    None
+                )
+
+                if image_data is None:
+
+                    st.warning(
+                        "Realiza un dibujo primero."
+                    )
+
+                else:
+
+                    image_array = image_data.astype(
+                        np.uint8
+                    )
+
+                    imagen = Image.fromarray(
+                        image_array
+                    )
+
+                    img = preparar_imagen(
+                        imagen
+                    )
+
+                    pred = modelo.predict(
+                        img,
+                        verbose=0
+                    )[0]
+
+                    mostrar_resultado(
+                        pred
+                    )
+
+                    st.balloons()
+
+            except Exception as e:
+
+                st.error(
+                    f"Error Canvas: {e}"
+                )
 
 # ==================================================
 # SUBIR IMAGEN
