@@ -331,11 +331,11 @@ with tab0:
     with col1:
 
         if os.path.exists(
-            "assets/fashion_mnist.png"
+            "assets/fasion_mnist.png"
         ):
 
             st.image(
-                "assets/fashion_mnist.png",
+                "assets/fasion_mnist.png",
                 caption="Prendas de referencia",
                 use_container_width=True
             )
@@ -343,7 +343,14 @@ with tab0:
         else:
 
             st.warning(
-                "No se encontró assets/fashion_mnist.png"
+                "No se encontró assets/fasion_mnist.png"
+            )
+
+            st.write(
+                "Archivos encontrados en assets/:",
+                os.listdir("assets")
+                if os.path.isdir("assets")
+                else "La carpeta assets no existe"
             )
 
         st.info("""
@@ -360,7 +367,7 @@ with tab0:
 
         canvas = st_canvas(
             fill_color="white",
-            stroke_width=15,
+            stroke_width=28,
             stroke_color="white",
             background_color="black",
             width=450,
